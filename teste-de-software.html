@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>test_suite.js — Fundamentos de Teste de Software</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root,
+    :root[data-theme="light"] {
+      --bg: #FFFFFF;
+      --bg-2: #F7F6F2;
+      --bg-3: #FFF1E9;
+      --line: #12120F;
+      --line-soft: #E2E0D8;
+      --text: #12120F;
+      --text-dim: #4A4943;
+      --text-faint: #8C8B82;
+      --accent: #FF5A36;
+      --accent-2: #2B4CFF;
+      --accent-ink: #FFFFFF;
+      --pass: #0E8C4E;
+      --pass-bg: rgba(14, 140, 78, 0.10);
+      --fail: #E23B44;
+      --fail-bg: rgba(226, 59, 68, 0.10);
+      --warn: #C97A00;
+      --warn-bg: rgba(201, 122, 0, 0.10);
+      --shadow-col: #12120F;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0B0D12;
+      --bg-2: #12151D;
+      --bg-3: #1B1420;
+      --line: #F2F1EC;
+      --line-soft: #2B2F3A;
+      --text: #F2F1EC;
+      --text-dim: #C2C4CC;
+      --text-faint: #82869A;
+      --accent: #FF7A54;
+      --accent-2: #7C9BFF;
+      --accent-ink: #0B0D12;
+      --pass: #3FDD8E;
+      --pass-bg: rgba(63, 221, 142, 0.12);
+      --fail: #FF6B72;
+      --fail-bg: rgba(255, 107, 114, 0.12);
+      --warn: #FFC15C;
+      --warn-bg: rgba(255, 193, 92, 0.12);
+      --shadow-col: #F2F1EC;
+    }
+
+    /* Paleta segura para daltonismo (baseada em Okabe-Ito), sobrepõe claro/escuro */
+    :root[data-cb="on"] {
+      --accent: #0072B2;
+      --accent-2: #E69F00;
+      --pass: #0072B2;
+      --pass-bg: rgba(0, 114, 178, 0.14);
+      --fail: #E69F00;
+      --fail-bg: rgba(230, 159, 0, 0.16);
+      --warn: #CC79A7;
+      --warn-bg: rgba(204, 121, 167, 0.16);
+    }
+
+    :root[data-theme="dark"][data-cb="on"] {
+      --accent: #55A6E8;
+      --accent-2: #FFB84D;
+      --pass: #55A6E8;
+      --pass-bg: rgba(85, 166, 232, 0.18);
+      --fail: #FFB84D;
+      --fail-bg: rgba(255, 184, 77, 0.18);
+      --warn: #E8A6D2;
+      --warn-bg: rgba(232, 166, 210, 0.18);
+    }
+
+    --mono-font: 'JetBrains Mono';
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    /* Controle de tamanho de fonte acessível (níveis 0 a 4) */
+    html[data-fs="1"] { zoom: 1.12; }
+    html[data-fs="2"] { zoom: 1.24; }
+    html[data-fs="3"] { zoom: 1.36; }
+    html[data-fs="4"] { zoom: 1.5; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      * {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      transition: background .25s ease, color .25s ease;
+    }
+
+    a {
+      color: var(--accent-2);
+    }
+
+
+    .skip-link {
+      position: fixed;
+      top: -60px;
+      left: 12px;
+      z-index: 300;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: top .15s ease;
+    }
+
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    .a11y-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+
+    .a11y-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 30px;
+      padding: 0 8px;
+      border: 2px solid var(--line);
+      border-radius: 7px;
+      background: var(--bg-2);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+
+    .a11y-btn:hover {
+      background: var(--bg-3);
+      border-color: var(--accent);
+    }
+
+    .a11y-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .a11y-btn:focus-visible,
+    .theme-toggle:focus-visible,
+    .skip-link:focus-visible {
+      outline: 2px solid var(--accent-2);
+      outline-offset: 2px;
+    }
+
+    .a11y-sep {
+      width: 2px;
+      height: 20px;
+      background: var(--line-soft);
+      margin: 0 2px;
+      flex: none;
+    }
+
+    @media (max-width: 720px) {
+      .a11y-label-fs {
+        display: none;
+      }
+    }
+
+    .back-to-top {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 90;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid var(--line);
+      background: var(--bg-2);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--shadow-col);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: opacity .15s, transform .15s;
+    }
+
+    .back-to-top.show {
+      display: flex;
+    }
+
+    .back-to-top:hover {
+      transform: translateY(-3px);
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .brand .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+      box-shadow: 0 0 0 3px var(--bg-3);
+    }
+
+    .nav {
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav a {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-faint);
+      text-decoration: none;
+      padding: 8px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: color .15s, border-color .15s, background .15s;
+    }
+
+    .nav a:hover {
+      color: var(--text);
+      background: var(--bg-2);
+      border-color: var(--line-soft);
+    }
+
+    .nav a.done {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .nav a.done::after {
+      content: ' ✓';
+      color: var(--pass);
+    }
+
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex: none;
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      padding: 3px;
+      background: var(--bg-2);
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+    }
+
+    .theme-toggle span {
+      padding: 5px 10px;
+      border-radius: 999px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      transition: background .15s, color .15s;
+    }
+
+    .theme-toggle span.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .progressbar {
+      height: 3px;
+      background: var(--bg-3);
+    }
+
+    .progressbar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .1s linear;
+    }
+
+
+    .wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: 96px 0 40px;
+    }
+
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 22px;
+      height: 3px;
+      background: var(--accent);
+      display: inline-block;
+      border-radius: 2px;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: 'Space Grotesk', 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+
+    h2 {
+      font-size: clamp(28px, 3.6vw, 40px);
+      margin-bottom: 18px;
+    }
+
+    h3 {
+      font-size: 17px;
+      margin-bottom: 8px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    p {
+      color: var(--text-dim);
+      max-width: 74ch;
+    }
+
+    .lede {
+      font-size: 18px;
+      color: var(--text);
+      max-width: 66ch;
+    }
+
+    ul.detail-list {
+      margin: 14px 0 0;
+      padding-left: 20px;
+      color: var(--text-dim);
+      max-width: 70ch;
+    }
+
+    ul.detail-list li {
+      margin-bottom: 8px;
+    }
+
+    ul.detail-list b {
+      color: var(--text);
+    }
+
+    mark {
+      background: linear-gradient(120deg, var(--accent) 0%, var(--accent) 100%);
+      background-repeat: no-repeat;
+      background-size: 100% 38%;
+      background-position: 0 88%;
+      color: inherit;
+      padding: 0 2px;
+    }
+
+    .term {
+      background: var(--bg-2);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 28px 0;
+    }
+
+    .term-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-3);
+      border-bottom: 2px solid var(--line);
+    }
+
+    .term-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+    }
+
+    .term-dot.r {
+      background: var(--fail);
+    }
+
+    .term-dot.a {
+      background: var(--warn);
+    }
+
+    .term-dot.g {
+      background: var(--pass);
+    }
+
+    .term-file {
+      margin-left: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-faint);
+    }
+
+    .term-body {
+      padding: 22px 24px;
+    }
+
+
+    .video-block {
+      margin: 28px 0 36px;
+    }
+
+    .video-frame {
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-2);
+      max-width: 340px;
+    }
+
+    .video-ratio {
+      position: relative;
+      width: 100%;
+      padding-top: 177.78%;
+      background: #000;
+    }
+
+    .video-ratio iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .video-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-top: 2px solid var(--line);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-faint);
+    }
+
+
+    .hero {
+      padding: 156px 0 70px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -120px;
+      right: -120px;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, var(--accent), transparent 70%);
+      opacity: .25;
+      z-index: -1;
+    }
+
+    .hero-term {
+      max-width: 640px;
+    }
+
+    .hero-term .term-body {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      min-height: 150px;
+    }
+
+    .type-line {
+      color: var(--text-dim);
+      margin: 0 0 4px;
+    }
+
+    .type-line .k {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .type-line .s {
+      color: var(--pass);
+      font-weight: 600;
+    }
+
+    #typed-cursor {
+      display: inline-block;
+      width: 8px;
+      background: var(--text);
+      animation: blink 1s step-end infinite;
+      margin-left: 2px;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0;
+      }
+    }
+
+    .hero h1 {
+      font-size: clamp(36px, 6.2vw, 60px);
+      margin-top: 28px;
+      line-height: 1.05;
+    }
+
+    .hero h1 .hl {
+      color: var(--accent);
+    }
+
+    .hero .lede {
+      margin-top: 16px;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 28px;
+      margin-top: 36px;
+      flex-wrap: wrap;
+    }
+
+    .stat b {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      color: var(--accent);
+    }
+
+    .stat span {
+      font-size: 12px;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      border: 2px solid transparent;
+    }
+
+    .badge.pass {
+      background: var(--pass-bg);
+      color: var(--pass);
+      border-color: var(--pass);
+    }
+
+    .badge.fail {
+      background: var(--fail-bg);
+      color: var(--fail);
+      border-color: var(--fail);
+    }
+
+    .badge.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: var(--warn);
+    }
+
+    .badge.ink {
+      background: var(--bg-3);
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    .badge.accent {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    @media (max-width:800px) {
+      .grid3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mini-card {
+      background: var(--bg-2);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      transition: transform .15s;
+    }
+
+    .mini-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .mini-card .num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .log {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .log-item {
+      background: var(--bg-2);
+      border: 2px solid var(--line);
+      border-left: 6px solid var(--fail);
+      border-radius: 0 12px 12px 0;
+      padding: 18px 20px;
+    }
+
+    .log-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .log-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .log-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-faint);
+    }
+
+    .log-item p {
+      margin: 6px 0 0;
+      font-size: 14.5px;
+    }
+
+    .log-item ul.detail-list {
+      font-size: 14px;
+    }
+
+    .types-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    @media (max-width:900px) {
+      .types-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width:600px) {
+      .types-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .type-card {
+      background: var(--bg-2);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    .type-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 4px 4px 0 var(--accent);
+    }
+
+    .type-card .tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      margin-bottom: 8px;
+      display: block;
+      font-weight: 700;
+    }
+
+    .type-card p {
+      font-size: 13.5px;
+      margin: 0;
+    }
+
+    .quiz-panel {
+      background: var(--bg-2);
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-top: 24px;
+    }
+
+    .quiz-top {
+      padding: 16px 22px;
+      background: var(--bg-3);
+      border-bottom: 2px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-progress-track {
+      flex: 1;
+      min-width: 120px;
+      height: 8px;
+      background: var(--bg);
+      border: 2px solid var(--line-soft);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .quiz-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .3s ease;
+    }
+
+    .quiz-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .quiz-body {
+      padding: 28px;
+    }
+
+    .q-diff {
+      margin-bottom: 14px;
+    }
+
+    .q-text {
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 22px;
+    }
+
+    .q-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .q-option {
+      text-align: left;
+      width: 100%;
+      background: var(--bg);
+      border: 2px solid var(--line);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14.5px;
+      cursor: pointer;
+      transition: transform .1s, box-shadow .1s;
+    }
+
+    .q-option:hover:not(:disabled) {
+      box-shadow: 4px 4px 0 var(--accent);
+      transform: translate(-2px, -2px);
+    }
+
+    .q-option:focus-visible {
+      outline: 2px solid var(--accent-2);
+      outline-offset: 2px;
+    }
+
+    .q-option.correct {
+      border-color: var(--pass);
+      background: var(--pass-bg);
+      color: var(--pass);
+      font-weight: 700;
+    }
+
+    .q-option.correct::before {
+      content: '✓ ';
+      font-weight: 700;
+    }
+
+    .q-option.incorrect {
+      border-color: var(--fail);
+      background: var(--fail-bg);
+      color: var(--fail);
+      text-decoration: line-through;
+    }
+
+    .q-option.incorrect::before {
+      content: '✗ ';
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .q-option:disabled {
+      cursor: default;
+    }
+
+    .q-option:disabled:hover {
+      box-shadow: none;
+      transform: none;
+    }
+
+    .q-feedback {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: none;
+      border: 2px solid var(--line);
+    }
+
+    .q-feedback.show {
+      display: block;
+    }
+
+    .q-feedback.pass {
+      background: var(--pass-bg);
+      border-color: var(--pass);
+      color: var(--text);
+    }
+
+    .q-feedback.fail {
+      background: var(--fail-bg);
+      border-color: var(--fail);
+      color: var(--text);
+    }
+
+    .q-feedback b {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .quiz-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 22px;
+    }
+
+    .btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .02em;
+      padding: 12px 24px;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: var(--accent);
+      color: var(--accent-ink);
+      cursor: pointer;
+      transition: transform .12s, box-shadow .12s;
+    }
+
+    .btn:hover {
+      box-shadow: 4px 4px 0 var(--line);
+      transform: translate(-2px, -2px);
+    }
+
+    .btn:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn.ghost {
+      background: var(--bg);
+      color: var(--text);
+      border: 2px solid var(--line);
+    }
+
+    .btn.ghost:hover {
+      box-shadow: 4px 4px 0 var(--accent-2);
+    }
+
+    .result-screen {
+      padding: 40px 28px;
+      text-align: center;
+      display: none;
+    }
+
+    .result-screen.show {
+      display: block;
+    }
+
+    .result-status {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .result-score {
+      font-family: 'Space Grotesk', monospace;
+      font-size: 58px;
+      font-weight: 700;
+      margin: 6px 0;
+    }
+
+    .result-msg {
+      max-width: 52ch;
+      margin: 14px auto 26px;
+      color: var(--text-dim);
+    }
+
+    .result-breakdown {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+
+    .result-breakdown div {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+
+    .result-breakdown b {
+      display: block;
+      font-size: 22px;
+    }
+
+    .start-screen {
+      padding: 44px 28px;
+      text-align: center;
+    }
+
+    .start-screen p {
+      margin: 14px auto 26px;
+      max-width: 56ch;
+    }
+
+    footer {
+      padding: 50px 24px 80px;
+      text-align: center;
+      border-top: 2px solid var(--line-soft);
+      margin-top: 40px;
+    }
+
+    footer p {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-faint);
+      max-width: none;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    /* ===== 06 JOGOS ===== */
+    .games-tabs {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    .game-tab {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .02em;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 2px solid var(--line);
+      background: var(--bg-2);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: transform .12s, box-shadow .12s, background .15s, color .15s;
+    }
+
+    .game-tab:hover {
+      transform: translateY(-2px);
+    }
+
+    .game-tab.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 4px 4px 0 var(--line);
+    }
+
+    .game-panel {
+      margin-top: 22px;
+    }
+
+    .ws-wrap {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width:800px) {
+      .ws-wrap {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ws-term .term-body {
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .ws-grid {
+      display: grid;
+      gap: 3px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .ws-cell {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dim);
+      background: var(--bg);
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background .1s, color .1s;
+    }
+
+    .ws-cell.sel {
+      background: var(--accent-2);
+      color: #fff;
+      border-color: var(--accent-2);
+    }
+
+    .ws-cell.found {
+      background: var(--pass-bg);
+      color: var(--pass);
+      border-color: var(--pass);
+      font-weight: 700;
+    }
+
+    .ws-side h3 {
+      margin-bottom: 10px;
+    }
+
+    .ws-words {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ws-words li {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--text-dim);
+      padding: 8px 10px;
+      border: 2px solid var(--line-soft);
+      border-radius: 8px;
+      background: var(--bg-2);
+      transition: all .15s;
+    }
+
+    .ws-words li.done {
+      border-color: var(--pass);
+      color: var(--pass);
+      background: var(--pass-bg);
+      text-decoration: line-through;
+      font-weight: 700;
+    }
+
+    .ws-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .ws-win {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--pass);
+      background: var(--pass-bg);
+      color: var(--pass);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .ws-win.show {
+      display: block;
+    }
+
+    .hm-wrap {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width:760px) {
+      .hm-wrap {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hm-figure {
+      width: 100%;
+      height: 220px;
+    }
+
+    .hm-figure svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .hm-figure .part {
+      stroke: var(--text);
+      stroke-width: 3;
+      fill: none;
+      stroke-linecap: round;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    .hm-figure .part.show {
+      opacity: 1;
+    }
+
+    .hm-figure .gallows {
+      stroke: var(--text-faint);
+    }
+
+    .hm-tries {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-faint);
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    .hm-hint {
+      font-size: 13.5px;
+      color: var(--text-dim);
+      margin-top: 10px;
+    }
+
+    .hm-word {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 22px 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: .05em;
+    }
+
+    .hm-letter {
+      width: 28px;
+      text-align: center;
+      border-bottom: 3px solid var(--line);
+      color: var(--text);
+      min-height: 36px;
+    }
+
+    .hm-letter.gap {
+      border-bottom-color: transparent;
+      width: 14px;
+    }
+
+    .hm-keyboard {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .hm-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 13px;
+      width: 34px;
+      height: 38px;
+      border-radius: 8px;
+      border: 2px solid var(--line);
+      background: var(--bg-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform .1s, box-shadow .1s;
+    }
+
+    .hm-key:hover:not(:disabled) {
+      box-shadow: 3px 3px 0 var(--accent);
+      transform: translate(-1px, -1px);
+    }
+
+    .hm-key:disabled {
+      cursor: not-allowed;
+      opacity: .4;
+    }
+
+    .hm-key.correct {
+      background: var(--pass-bg);
+      border-color: var(--pass);
+      color: var(--pass);
+    }
+
+    .hm-key.wrong {
+      background: var(--fail-bg);
+      border-color: var(--fail);
+      color: var(--fail);
+      text-decoration: line-through;
+    }
+
+    .hm-status {
+      text-align: center;
+      margin-top: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      min-height: 22px;
+    }
+
+    .hm-status.pass {
+      color: var(--pass);
+    }
+
+    .hm-status.fail {
+      color: var(--fail);
+    }
+
+    .hm-actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <a href="#topo" class="skip-link">Pular para o conteúdo</a>
+
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="dot"></span> test_suite.js</div>
+      <nav class="nav" id="nav">
+        <a href="#intro" data-target="intro">01 · o que é</a>
+        <a href="#importancia" data-target="importancia">02 · importância</a>
+        <a href="#falhas" data-target="falhas">03 · falhas reais</a>
+        <a href="#tipos" data-target="tipos">04 · tipos de teste</a>
+        <a href="#quiz" data-target="quiz">05 · quiz</a>
+        <a href="#jogos" data-target="jogos">06 · jogos</a>
+      </nav>
+
+      <div class="a11y-bar" role="group" aria-label="Opções de acessibilidade">
+        <span class="a11y-label-fs" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-faint);">Fonte</span>
+        <button class="a11y-btn" id="fsDecrease" aria-label="Diminuir tamanho da fonte">A-</button>
+        <button class="a11y-btn" id="fsReset" aria-label="Restaurar tamanho da fonte padrão">A</button>
+        <button class="a11y-btn" id="fsIncrease" aria-label="Aumentar tamanho da fonte">A+</button>
+        <div class="a11y-sep"></div>
+        <button class="a11y-btn" id="cbToggle" aria-pressed="false" aria-label="Ativar modo para daltonismo">◐ Daltônico</button>
+      </div>
+
+      <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema claro/escuro">
+        <span id="sunIcon">☀</span><span id="moonIcon">⏾</span>
+      </button>
+    </div>
+    <div class="progressbar">
+      <div class="progressbar-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <header class="hero wrap" id="topo">
+    <div class="term hero-term">
+      <div class="term-bar">
+        <span class="term-dot r"></span><span class="term-dot a"></span><span class="term-dot g"></span>
+        <span class="term-file">terminal — zsh</span>
+      </div>
+      <div class="term-body" id="typedBody"></div>
+    </div>
+    <h1>Se ninguém testou,<br>não está <span class="hl">pronto</span>.</h1>
+    <p class="lede">Um guia direto — com vídeos rápidos, casos reais e um quiz — sobre por que o teste de software
+      existe, o que acontece quando ele é ignorado, e os tipos de teste que separam um sistema confiável de um incidente
+      esperando para acontecer.</p>
+    <div class="hero-stats">
+      <div class="stat"><b>~15–20%</b><span>do tempo de projeto é dedicado a testes, em média</span></div>
+      <div class="stat"><b>US$ 460M</b><span>perdidos em 45 min por falha de deploy (Knight Capital)</span></div>
+      <div class="stat"><b>15</b><span>perguntas no quiz final</span></div>
+    </div>
+  </header>
+
+  <!-- 01 O QUE É -->
+  <section class="wrap" id="intro">
+    <p class="eyebrow">01 · fundamentos</p>
+    <h2>O que é teste de software?</h2>
+    <p class="lede">Teste de software é o processo de executar um sistema — ou parte dele — de forma deliberada e
+      controlada, com o objetivo de encontrar diferenças entre o que ele <em>deveria</em> fazer e o que ele <em>de
+        fato</em> faz.</p>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-dot r"></span><span class="term-dot a"></span><span class="term-dot g"></span>
+        <span class="term-file">definicao.spec.js</span>
+      </div>
+      <div class="term-body">
+        <p>Na prática, testar não é "clicar em tudo para ver se quebra". É um processo estruturado que passa por quatro
+          etapas centrais: planejar o que será verificado, definir qual é o resultado correto esperado, executar o
+          sistema com entradas controladas e, por fim, comparar o resultado real com o esperado. Quando os dois batem, o
+          teste <mark style="background-color:var(--pass-bg); color:var(--pass);">passa</mark>. Quando não batem, o
+          teste <mark style="background-color:var(--fail-bg); color:var(--fail);">falha</mark> — e é exatamente aí que
+          mora a informação valiosa: um defeito foi encontrado antes que o usuário final o encontrasse.</p>
+        <p>É importante separar três palavras que costumam ser usadas como sinônimos, mas não são: <b>erro</b> é a ação
+          humana que introduz o problema (um engano de raciocínio ou digitação); <b>defeito</b> (ou "bug") é a
+          imperfeição que fica registrada no código como consequência desse erro; e <b>falha</b> é o momento em que esse
+          defeito se manifesta durante a execução, produzindo um resultado diferente do esperado. Testar é,
+          essencialmente, uma caçada organizada por falhas que revelam defeitos.</p>
+        <p>Vale reforçar um ponto contraintuitivo: passar em todos os testes não prova que um software está livre de
+          defeitos. Prova apenas que, para os cenários verificados, o comportamento foi o esperado. Por isso, testar bem
+          é, em grande parte, escolher <em>quais</em> cenários vale a pena verificar — e ter humildade sobre os que
+          ficaram de fora.</p>
+      </div>
+    </div>
+
+    <div class="video-block">
+      <div class="video-frame">
+        <div class="term-bar">
+          <span class="term-dot r"></span><span class="term-dot a"></span><span class="term-dot g"></span>
+          <span class="term-file">vídeo rápido</span>
+        </div>
+        <div class="video-ratio">
+          <iframe src="https://www.youtube.com/embed/4_grSRr9kTs"
+            title="Qualidade de Software e Teste de Software, entenda a diferença!" loading="lazy"
+            allowfullscreen></iframe>
+        </div>
+        <div class="video-caption">
+          <span>Teste x Qualidade de Software: entenda a diferença</span>
+          <span class="badge accent">&lt; 1 min</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 IMPORTÂNCIA -->
+  <section class="wrap" id="importancia">
+    <p class="eyebrow">02 · por que isso importa</p>
+    <h2>Qual a importância de testar?</h2>
+    <p class="lede">Quanto mais tarde um defeito é encontrado no ciclo de vida do software, mais caro ele fica para
+      corrigir — e mais gente ele afeta antes de ser corrigido. Essa é a ideia central por trás de todo investimento em
+      teste.</p>
+
+    <div class="term">
+      <div class="term-bar">
+        <span class="term-dot r"></span><span class="term-dot a"></span><span class="term-dot g"></span>
+        <span class="term-file">custo_do_atraso.spec.js</span>
+      </div>
+      <div class="term-body">
+        <p>Existe um princípio bem documentado na engenharia de software: o custo de corrigir um defeito multiplica a
+          cada etapa que ele avança sem ser detectado. Um defeito identificado ainda no design pode custar uma simples
+          revisão de documento. O mesmo defeito, se só for percebido depois que o sistema já está em produção, pode
+          exigir reescrever código, testar de novo tudo que depende dele, publicar uma correção emergencial e, em alguns
+          casos, lidar com prejuízo financeiro, reputacional ou até físico. Testar cedo e com frequência é, na prática,
+          uma forma de comprar previsibilidade e reduzir risco.</p>
+      </div>
+    </div>
+
+    <div class="video-block">
+      <div class="video-frame">
+        <div class="term-bar">
+          <span class="term-dot r"></span><span class="term-dot a"></span><span class="term-dot g"></span>
+          <span class="term-file">vídeo rápido</span>
+        </div>
+        <div class="video-ratio">
+          <iframe src="https://www.youtube.com/embed/mbU57IxVoGQ" title="O que um QA faz?" loading="lazy"
+            allowfullscreen></iframe>
+        </div>
+        <div class="video-caption">
+          <span>O que um profissional de QA realmente faz?</span>
+          <span class="badge accent">&lt; 1 min</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="mini-card">
+        <span class="num">01</span>
+        <h3>Custo cresce com o tempo</h3>
+        <p>Um bug encontrado no design custa uma conversa de cinco minutos. O mesmo bug encontrado em produção pode
+          custar um incidente, um recall de produto ou uma perda financeira direta e imediata.</p>
+      </div>
+      <div class="mini-card">
+        <span class="num">02</span>
+        <h3>Confiança do usuário</h3>
+        <p>Sistemas que falham com frequência perdem a confiança de quem os usa — e essa confiança é muito mais difícil
+          de reconstruir do que de manter desde o início.</p>
+      </div>
+      <div class="mini-card">
+        <span class="num">03</span>
+        <h3>Segurança e vidas reais</h3>
+        <p>Em áreas como saúde, aviação, transporte e infraestrutura crítica, um defeito não corrigido não é um
+          inconveniente — é um risco físico direto para pessoas reais.</p>
+      </div>
+      <div class="mini-card">
+        <span class="num">04</span>
+        <h3>Previsibilidade de entrega</h3>
+        <p>Testar continuamente reduz surpresas no fim do projeto. Equipes que testam cedo entregam com menos retrabalho
+          de última hora e menos noites em claro antes do lançamento.</p>
+      </div>
+      <div class="mini-card">
+        <span class="num">05</span>
+        <h3>Documentação viva</h3>
+        <p>Um bom conjunto de testes descreve, de forma executável, como o sistema deveria se comportar — e avisa
+          imediatamente quando alguém, sem querer, quebra essa regra.</p>
+      </div>
+      <div class="mini-card">
+        <span class="num">06</span>
+        <h3>Liberdade para mudar</h3>
+        <p>Com testes automatizados, times ganham coragem para refatorar e evoluir o código, sabendo que qualquer
+          regressão será apontada rapidamente, e não descoberta pelo cliente.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 FALHAS REAIS -->
+  <section class="wrap" id="falhas">
+    <p class="eyebrow">03 · aprendendo com os erros</p>
+    <h2>Sistemas que falharam por falta (ou falha) de teste</h2>
+    <p class="lede">Alguns dos incidentes mais estudados na engenharia de software têm a mesma raiz: um cenário que não
+      foi testado, ou um teste que foi ignorado sob pressão de prazo. Estudar essas histórias é uma das formas mais
+      eficazes de entender, na prática, por que testar importa.</p>
+
+    <div class="video-block">
+      <div class="video-frame">
+        <div class="term-bar">
+          <span class="term-dot r"></span><span class="term-dot a"></span><span class="term-dot g"></span>
+          <span class="term-file">vídeo rápido</span>
+        </div>
+        <div class="video-ratio">
+          <iframe src="https://www.youtube.com/embed/fhobopjH_Ss" title="Therac-25 — Disastrous Bugs" loading="lazy"
+            allowfullscreen></iframe>
+        </div>
+        <div class="video-caption">
+          <span>Therac-25: o bug que causou mortes por radiação (em inglês)</span>
+          <span class="badge accent">&lt; 1 min</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="log">
+      <div class="log-item">
+        <div class="log-head">
+          <span class="log-title">Therac-25</span>
+          <span class="badge fail">Falha catastrófica</span>
+        </div>
+        <span class="log-meta">Máquina de radioterapia · anos 1980</span>
+        <p>O Therac-25 era um equipamento de radioterapia que podia operar em dois modos: um feixe de raios-X de alta
+          energia e um feixe de elétrons de baixa energia, cada um exigindo uma configuração de hardware completamente
+          diferente. Uma condição de corrida (race condition) na interface do operador permitia configurar uma dose de
+          raios-X de alta energia sem que o hardware correspondente estivesse de fato posicionado — algo que só
+          acontecia se o operador digitasse comandos numa sequência rápida específica, corrigindo a tela em poucos
+          segundos.</p>
+        <ul class="detail-list">
+          <li><b>Por que passou despercebido:</b> versões anteriores da máquina tinham travas de segurança em hardware;
+            o Therac-25 removeu essas travas físicas e confiou inteiramente no software, sem testar exaustivamente esse
+            cenário específico de digitação rápida.</li>
+          <li><b>Consequência:</b> ao menos seis pacientes receberam overdoses de radiação muitas vezes acima do seguro,
+            resultando em ferimentos graves e mortes associadas ao incidente.</li>
+          <li><b>Lição:</b> cenários "raros" de uso real — como um operador digitando rápido demais — precisam entrar no
+            plano de testes, e não apenas o caminho feliz esperado.</li>
+        </ul>
+      </div>
+
+      <div class="log-item">
+        <div class="log-head">
+          <span class="log-title">Ariane 5, Voo 501</span>
+          <span class="badge fail">Perda da missão</span>
+        </div>
+        <span class="log-meta">Agência Espacial Europeia · 1996</span>
+        <p>Um módulo de software de navegação, reaproveitado do foguete Ariane 4 sem alterações, convertia um número de
+          ponto flutuante (a velocidade horizontal do foguete) para um número inteiro de 16 bits. O Ariane 5 acelerava
+          muito mais rápido que o Ariane 4, e esse valor de velocidade ultrapassou o limite que o formato de 16 bits
+          conseguia representar — um "estouro" (overflow) numérico.</p>
+        <ul class="detail-list">
+          <li><b>Por que passou despercebido:</b> o módulo já era considerado "confiável" por ter funcionado bem no
+            Ariane 4, então não foi retestado com os parâmetros de voo reais do novo foguete, muito mais veloz.</li>
+          <li><b>Consequência:</b> o sistema de guiamento travou, o foguete perdeu o rumo e teve que se autodestruir
+            cerca de 37 segundos após o lançamento — um prejuízo estimado em centenas de milhões de dólares.</li>
+          <li><b>Lição:</b> código reaproveitado de outro contexto precisa ser testado de novo nas condições reais do
+            novo sistema, não apenas herdar a confiança do sistema anterior.</li>
+        </ul>
+      </div>
+
+      <div class="log-item">
+        <div class="log-head">
+          <span class="log-title">Mars Climate Orbiter</span>
+          <span class="badge fail">Perda da sonda</span>
+        </div>
+        <span class="log-meta">NASA / Lockheed Martin · 1999</span>
+        <p>Uma equipe de engenharia enviava dados de propulsão da sonda em unidades imperiais (libras-força), enquanto o
+          software de navegação da missão esperava receber esses valores em unidades do sistema métrico (newtons).
+          Nenhuma etapa de teste de integração comparou explicitamente as unidades usadas pelos dois lados.</p>
+        <ul class="detail-list">
+          <li><b>Por que passou despercebido:</b> as duas equipes trabalhavam com fornecedores e convenções diferentes,
+            e a integração entre os sistemas nunca foi validada de ponta a ponta com dados reais antes do lançamento.
+          </li>
+          <li><b>Consequência:</b> a sonda se aproximou de Marte numa altitude muito mais baixa do que o planejado e foi
+            destruída ao entrar na atmosfera do planeta.</li>
+          <li><b>Lição:</b> testes de integração precisam validar não só "os sistemas conversam", mas também "os dois
+            lados entendem os dados da mesma forma".</li>
+        </ul>
+      </div>
+
+      <div class="log-item">
+        <div class="log-head">
+          <span class="log-title">Knight Capital</span>
+          <span class="badge fail">US$ 460 milhões em 45 minutos</span>
+        </div>
+        <span class="log-meta">Mercado financeiro dos EUA · 2012</span>
+        <p>Durante uma atualização de software para uma nova regra da bolsa de Nova York, código de teste antigo — que
+          simulava ordens de compra e venda sem executá-las de verdade — foi deixado ativo, por engano, em um dos oito
+          servidores de produção da empresa.</p>
+        <ul class="detail-list">
+          <li><b>Por que passou despercebido:</b> não havia uma checagem automatizada que confirmasse que todos os
+            servidores de produção estavam rodando exatamente a mesma versão do código antes de ligar o sistema para
+            valer.</li>
+          <li><b>Consequência:</b> esse servidor começou a disparar milhares de ordens reais e indesejadas no mercado em
+            poucos minutos, gerando um prejuízo de cerca de US$ 460 milhões em 45 minutos e quase quebrando a empresa.
+          </li>
+          <li><b>Lição:</b> testar o próprio processo de deploy — e não só o código — é parte do trabalho; um ambiente
+            de produção inconsistente derruba qualquer garantia dada pelos testes.</li>
+        </ul>
+      </div>
+
+      <div class="log-item">
+        <div class="log-head">
+          <span class="log-title">Boeing 737 MAX — sistema MCAS</span>
+          <span class="badge fail">Dois acidentes fatais</span>
+        </div>
+        <span class="log-meta">Aviação comercial · 2018–2019</span>
+        <p>O sistema de controle de voo MCAS dependia de um único sensor de ângulo de ataque, sem verificação cruzada
+          com um segundo sensor. Cenários em que esse sensor falhava ou enviava leituras erradas em pleno voo não foram
+          testados de forma abrangente o suficiente em simuladores antes da certificação da aeronave.</p>
+        <ul class="detail-list">
+          <li><b>Por que passou despercebido:</b> o sistema foi avaliado assumindo que o sensor funcionaria corretamente
+            na maior parte do tempo, sem simular exaustivamente o comportamento da aeronave quando ele falhasse.</li>
+          <li><b>Consequência:</b> quando o sensor falhava em voo real, o MCAS forçava repetidamente o nariz da aeronave
+            para baixo, contribuindo para dois acidentes fatais e a paralisação global da frota do modelo.</li>
+          <li><b>Lição:</b> sistemas críticos de segurança precisam ser testados não só no funcionamento normal, mas
+            especialmente nos modos de falha dos seus próprios sensores e dependências.</li>
+        </ul>
+      </div>
+
+      <div class="log-item" style="border-left-color:var(--warn);">
+        <div class="log-head">
+          <span class="log-title">Aeroporto Internacional de Denver — sistema de bagagens</span>
+          <span class="badge warn">Não implantado no prazo</span>
+        </div>
+        <span class="log-meta">Colorado, EUA · 1994–1995</span>
+        <p>Este é o exemplo clássico de teste funcionando exatamente como deveria: o sistema automatizado de bagagens,
+          que usava carrinhos guiados por computador para transportar malas por toda a extensão do aeroporto, falhava
+          repetidamente durante os testes — carrinhos descarrilando, malas sendo destruídas ou enviadas para o lugar
+          errado, e falhas de sincronização entre os módulos de controle.</p>
+        <ul class="detail-list">
+          <li><b>O que os testes revelaram:</b> o sistema não conseguia lidar de forma confiável com o volume e a
+            complexidade reais de operação de um grande aeroporto internacional.</li>
+          <li><b>Consequência:</b> em vez de abrir o aeroporto com um sistema conhecidamente instável, a inauguração foi
+            adiada por 16 meses; anos depois, boa parte do sistema automatizado acabou sendo abandonada em favor de uma
+            operação manual.</li>
+          <li><b>Lição:</b> o adiamento custou caro, mas evitou algo pior — um colapso logístico em plena operação, com
+            milhares de passageiros e voos dependendo do sistema todos os dias.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 TIPOS DE TESTE -->
+  <section class="wrap" id="tipos">
+    <p class="eyebrow">04 · o kit de ferramentas</p>
+    <h2>Tipos de teste de software</h2>
+    <p class="lede">Não existe "um" teste universal. Existem várias lentes diferentes, cada uma pensada para pegar um
+      tipo específico de defeito, em um momento específico do desenvolvimento.</p>
+
+    <div class="video-block">
+      <div class="video-frame">
+        <div class="term-bar">
+          <span class="term-dot r"></span><span class="term-dot a"></span><span class="term-dot g"></span>
+          <span class="term-file">vídeo rápido</span>
+        </div>
+        <div class="video-ratio">
+          <iframe src="https://www.youtube.com/embed/FEpjdwutOSM" title="Tipos de Teste de Software" loading="lazy"
+            allowfullscreen></iframe>
+        </div>
+        <div class="video-caption">
+          <span>Tipos de teste de software, resumido</span>
+          <span class="badge accent">&lt; 1 min</span>
+        </div>
+      </div>
+    </div>
+
+    <p style="margin-top:28px;">Para organizar essa variedade, agrupamos os tipos abaixo em cinco famílias: por <b
+        style="color:var(--text)">nível</b> (em que camada do sistema o teste acontece), por <b
+        style="color:var(--text)">momento de manutenção</b> (quando ele é reexecutado), por <b
+        style="color:var(--text)">qualidade não-funcional</b> (o que ele mede além da funcionalidade), por <b
+        style="color:var(--text)">técnica</b> (quanto se sabe do código internamente) e por <b
+        style="color:var(--text)">forma de execução</b> (quem ou o que roda o teste).</p>
+
+    <div class="types-grid">
+      <div class="type-card"><span class="tag">Por nível</span>
+        <h3>Teste unitário</h3>
+        <p>Verifica a menor unidade de código isoladamente — geralmente uma função ou método — sem depender de banco de
+          dados, rede ou outras partes do sistema. É o mais rápido de rodar e o primeiro a apontar erros de lógica.</p>
+      </div>
+      <div class="type-card"><span class="tag">Por nível</span>
+        <h3>Teste de integração</h3>
+        <p>Verifica se módulos ou serviços diferentes conversam corretamente entre si, como o aplicativo com o banco de
+          dados ou com uma API externa, incluindo o formato e as unidades dos dados trocados.</p>
+      </div>
+      <div class="type-card"><span class="tag">Por nível</span>
+        <h3>Teste de sistema</h3>
+        <p>Avalia o sistema completo, de ponta a ponta, como um todo integrado, em um ambiente o mais próximo possível
+          do que o usuário final vai encontrar.</p>
+      </div>
+      <div class="type-card"><span class="tag">Por nível</span>
+        <h3>Teste de aceitação</h3>
+        <p>Confirma que o sistema atende aos requisitos do negócio e às expectativas de quem encomendou ou vai usar o
+          produto, geralmente sendo a última etapa antes da entrega.</p>
+      </div>
+      <div class="type-card"><span class="tag">Manutenção</span>
+        <h3>Teste de regressão</h3>
+        <p>Reexecuta testes já existentes depois de uma mudança no código, para garantir que uma funcionalidade que já
+          funcionava não foi quebrada sem querer.</p>
+      </div>
+      <div class="type-card"><span class="tag">Manutenção</span>
+        <h3>Smoke test</h3>
+        <p>Uma verificação rápida e superficial das funções mais críticas, para saber se a versão está estável o
+          suficiente para receber testes mais profundos e demorados.</p>
+      </div>
+      <div class="type-card"><span class="tag">Não-funcional</span>
+        <h3>Teste de performance</h3>
+        <p>Mede velocidade, tempo de resposta e uso de recursos (memória, processamento) do sistema sob condições
+          normais de uso.</p>
+      </div>
+      <div class="type-card"><span class="tag">Não-funcional</span>
+        <h3>Teste de carga e estresse</h3>
+        <p>Avalia o comportamento do sistema sob volume alto de usuários ou dados (carga), e o que acontece quando ele é
+          levado além do seu limite planejado (estresse).</p>
+      </div>
+      <div class="type-card"><span class="tag">Não-funcional</span>
+        <h3>Teste de segurança</h3>
+        <p>Procura vulnerabilidades que poderiam ser exploradas para acessar dados, funções ou permissões sem
+          autorização adequada.</p>
+      </div>
+      <div class="type-card"><span class="tag">Não-funcional</span>
+        <h3>Teste de usabilidade</h3>
+        <p>Avalia o quão fácil e intuitivo é o sistema para uma pessoa real utilizar, sem depender de treinamento
+          técnico ou manual de instruções.</p>
+      </div>
+      <div class="type-card"><span class="tag">Por técnica</span>
+        <h3>Caixa-preta</h3>
+        <p>Testa entradas e saídas sem olhar para o código-fonte, focando apenas no comportamento observável do ponto de
+          vista de quem usa o sistema.</p>
+      </div>
+      <div class="type-card"><span class="tag">Por técnica</span>
+        <h3>Caixa-branca</h3>
+        <p>Testa com conhecimento pleno da estrutura interna do código, cobrindo caminhos lógicos, condições e
+          ramificações específicas.</p>
+      </div>
+      <div class="type-card"><span class="tag">Por técnica</span>
+        <h3>Caixa-cinza</h3>
+        <p>Combina os dois anteriores: um conhecimento parcial da estrutura interna, aliado à perspectiva de uso externo
+          do sistema.</p>
+      </div>
+      <div class="type-card"><span class="tag">Execução</span>
+        <h3>Teste manual</h3>
+        <p>Uma pessoa executa os passos do teste e observa o resultado diretamente, sem depender de scripts
+          automatizados — ideal para avaliar usabilidade e cenários exploratórios.</p>
+      </div>
+      <div class="type-card"><span class="tag">Execução</span>
+        <h3>Teste automatizado</h3>
+        <p>Scripts executam os casos de teste automaticamente, permitindo repetição rápida, frequente e consistente,
+          especialmente útil para regressão.</p>
+      </div>
+      <div class="type-card"><span class="tag">Abordagem</span>
+        <h3>Teste exploratório</h3>
+        <p>Sem um roteiro fixo, a pessoa testadora explora o sistema livremente, seguindo a intuição e a experiência
+          para encontrar comportamentos inesperados que um roteiro não previu.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 QUIZ -->
+  <section class="wrap" id="quiz">
+    <p class="eyebrow">05 · teste final</p>
+    <h2>Quiz — rode a suíte você mesmo</h2>
+    <p class="lede">15 perguntas, misturando fácil, médio e difícil, cobrindo tudo que foi apresentado acima — inclusive
+      os vídeos. Cada resposta é avaliada na hora, como um test runner de verdade.</p>
+
+    <div class="quiz-panel">
+      <div class="quiz-top">
+        <span class="quiz-count" id="quizCount">Pronto para iniciar</span>
+        <div class="quiz-progress-track">
+          <div class="quiz-progress-fill" id="quizProgressFill"></div>
+        </div>
+        <span class="badge ink" id="quizScoreBadge">0 pass / 0 fail</span>
+      </div>
+
+      <div class="start-screen" id="startScreen">
+        <div class="badge accent" style="margin-bottom:14px;">test_suite.run()</div>
+        <h3 style="font-size:20px;">Suíte: Fundamentos de Teste de Software</h3>
+        <p>15 casos de teste carregados. Você verá uma pergunta por vez, com o nível de dificuldade marcado. Ao final,
+          receberá um relatório de build completo.</p>
+        <p class="hm-tries" id="quizBestScore" style="margin:0 0 16px;"></p>
+        <button class="btn" id="startBtn">▶ iniciar suíte de testes</button>
+      </div>
+
+      <div class="quiz-body" id="quizBody" style="display:none;">
+        <div class="q-diff"><span class="badge" id="qDiffBadge">FÁCIL</span></div>
+        <div class="q-text" id="qText">Pergunta</div>
+        <div class="q-options" id="qOptions"></div>
+        <div class="q-feedback" id="qFeedback"></div>
+        <div class="quiz-actions">
+          <button class="btn" id="nextBtn" disabled>próximo teste →</button>
+        </div>
+      </div>
+
+      <div class="result-screen" id="resultScreen">
+        <div class="result-status" id="resultStatus" style="color:var(--pass);">BUILD PASSED</div>
+        <div class="result-score" id="resultScore">0/15</div>
+        <p class="result-msg" id="resultMsg"></p>
+        <div class="result-breakdown">
+          <div><b id="rFacil" style="color:var(--pass);">0/0</b>fácil</div>
+          <div><b id="rMedio" style="color:var(--warn);">0/0</b>médio</div>
+          <div><b id="rDificil" style="color:var(--fail);">0/0</b>difícil</div>
+        </div>
+        <button class="btn ghost" id="restartBtn">↺ reiniciar suíte</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 JOGOS -->
+  <section class="wrap" id="jogos">
+    <p class="eyebrow">06 · jogos</p>
+    <h2>Fixe o vocabulário brincando</h2>
+    <p class="lede">Dois mini-jogos com os termos que apareceram nas seções acima. Ache as palavras escondidas na grade
+      ou tente adivinhar o termo antes que o "build" quebre de vez.</p>
+
+    <div class="games-tabs">
+      <button class="game-tab active" id="tabWs" data-game="ws">🔎 caça-palavras</button>
+      <button class="game-tab" id="tabHm" data-game="hm">🪓 jogo da forca</button>
+    </div>
+
+    <!-- CAÇA-PALAVRAS -->
+    <div class="game-panel" id="wsPanel">
+      <div class="ws-wrap">
+        <div class="term ws-term">
+          <div class="term-bar">
+            <span class="term-dot r"></span><span class="term-dot a"></span><span class="term-dot g"></span>
+            <span class="term-file">word_search.grid</span>
+          </div>
+          <div class="term-body">
+            <div class="ws-grid" id="wsGrid"></div>
+          </div>
+        </div>
+        <div class="ws-side">
+          <h3>termos para encontrar</h3>
+          <ul class="ws-words" id="wsWords"></ul>
+          <div class="ws-status">
+            <span class="badge ink" id="wsStatus">0/0 encontrados</span>
+            <button class="btn ghost" id="wsRestart">↺ novo jogo</button>
+          </div>
+          <div class="ws-win" id="wsWin">✓ BUILD PASSED — todos os termos encontrados!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FORCA -->
+    <div class="game-panel" id="hmPanel" style="display:none;">
+      <div class="term">
+        <div class="term-bar">
+          <span class="term-dot r"></span><span class="term-dot a"></span><span class="term-dot g"></span>
+          <span class="term-file">hangman.exe</span>
+        </div>
+        <div class="term-body">
+          <div class="hm-wrap">
+            <div>
+              <div class="hm-figure">
+                <svg viewBox="0 0 160 180" xmlns="http://www.w3.org/2000/svg">
+                  <line class="part gallows show" x1="10" y1="170" x2="110" y2="170"></line>
+                  <line class="part gallows show" x1="35" y1="170" x2="35" y2="15"></line>
+                  <line class="part gallows show" x1="35" y1="15" x2="110" y2="15"></line>
+                  <line class="part gallows show" x1="110" y1="15" x2="110" y2="35"></line>
+                  <line class="part gallows show" x1="20" y1="170" x2="35" y2="150"></line>
+                  <circle class="part" id="hmHead" cx="110" cy="50" r="15"></circle>
+                  <line class="part" id="hmBody" x1="110" y1="65" x2="110" y2="110"></line>
+                  <line class="part" id="hmArmL" x1="110" y1="78" x2="92" y2="98"></line>
+                  <line class="part" id="hmArmR" x1="110" y1="78" x2="128" y2="98"></line>
+                  <line class="part" id="hmLegL" x1="110" y1="110" x2="94" y2="140"></line>
+                  <line class="part" id="hmLegR" x1="110" y1="110" x2="126" y2="140"></line>
+                </svg>
+              </div>
+              <p class="hm-tries" id="hmTries">0/6 erros</p>
+              <p class="hm-hint"><b style="color:var(--text);">Dica:</b> <span id="hmHint"></span></p>
+            </div>
+            <div>
+              <div class="hm-word" id="hmWord"></div>
+              <div class="hm-keyboard" id="hmKeyboard"></div>
+              <div class="hm-status" id="hmStatus"></div>
+              <div class="hm-actions"><button class="btn ghost" id="hmRestart">↺ nova palavra</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>test_suite.js — feito para explicar teste de software na prática, não só na teoria.</p>
+  </footer>
+
+  <button class="back-to-top" id="backToTop" aria-label="Voltar ao topo da página">↑</button>
+
+  <!-- VLibras — tradutor de Libras do Governo Federal -->
+  <div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    new window.VLibras.Widget('https://vlibras.gov.br/app');
+  </script>
+
+  <script>
+
+    (function () {
+      const root = document.documentElement;
+      const sun = document.getElementById('sunIcon');
+      const moon = document.getElementById('moonIcon');
+      const toggle = document.getElementById('themeToggle');
+      function applyTheme(t) {
+        root.setAttribute('data-theme', t);
+        sun.classList.toggle('active', t === 'light');
+        moon.classList.toggle('active', t === 'dark');
+      }
+      applyTheme('light');
+      toggle.addEventListener('click', () => {
+        const current = root.getAttribute('data-theme');
+        applyTheme(current === 'light' ? 'dark' : 'light');
+      });
+    })();
+
+    /* ===== ACESSIBILIDADE: tamanho da fonte ===== */
+    (function () {
+      const root = document.documentElement;
+      const dec = document.getElementById('fsDecrease');
+      const inc = document.getElementById('fsIncrease');
+      const reset = document.getElementById('fsReset');
+      const MAX = 4;
+      let level = parseInt(localStorage.getItem('ts-fontsize') || '0', 10);
+      if (isNaN(level) || level < 0 || level > MAX) level = 0;
+
+      function apply() {
+        if (level === 0) root.removeAttribute('data-fs');
+        else root.setAttribute('data-fs', String(level));
+        localStorage.setItem('ts-fontsize', String(level));
+        const pct = 100 + level * 12;
+        [dec, inc, reset].forEach(b => b.setAttribute('aria-pressed', 'false'));
+        reset.setAttribute('aria-label', `Tamanho de fonte atual: ${pct}%. Restaurar padrão`);
+      }
+      dec.addEventListener('click', () => { level = Math.max(0, level - 1); apply(); });
+      inc.addEventListener('click', () => { level = Math.min(MAX, level + 1); apply(); });
+      reset.addEventListener('click', () => { level = 0; apply(); });
+      apply();
+    })();
+
+    /* ===== ACESSIBILIDADE: modo para daltonismo ===== */
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById('cbToggle');
+      let on = localStorage.getItem('ts-colorblind') === 'true';
+      function apply() {
+        if (on) { root.setAttribute('data-cb', 'on'); btn.setAttribute('aria-pressed', 'true'); }
+        else { root.removeAttribute('data-cb'); btn.setAttribute('aria-pressed', 'false'); }
+        localStorage.setItem('ts-colorblind', String(on));
+      }
+      btn.addEventListener('click', () => { on = !on; apply(); });
+      apply();
+    })();
+
+    /* ===== BOTÃO VOLTAR AO TOPO ===== */
+    (function () {
+      const btn = document.getElementById('backToTop');
+      function onScroll() {
+        btn.classList.toggle('show', window.scrollY > 600);
+      }
+      btn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      });
+      document.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    })();
+
+    (function () {
+      const el = document.getElementById('typedBody');
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const lines = [
+        { t: '$ node test_suite.js', cls: '' },
+        { t: '> carregando suíte: fundamentos-de-teste', cls: 'k' },
+        { t: '> 5 seções + 4 vídeos curtos encontrados', cls: '' },
+        { t: '> status: aguardando execução (role a página)', cls: 's' },
+      ];
+      if (reduced) {
+        el.innerHTML = lines.map(l => `<p class="type-line ${l.cls}">${l.t}</p>`).join('');
+        return;
+      }
+      let li = 0, ci = 0;
+      function typeNext() {
+        if (li >= lines.length) {
+          const cur = document.createElement('span'); cur.id = 'typed-cursor'; cur.textContent = ' ';
+          el.appendChild(cur); return;
+        }
+        if (ci === 0) {
+          const p = document.createElement('p'); p.className = 'type-line ' + lines[li].cls; p.id = 'tl' + li;
+          el.appendChild(p);
+        }
+        const p = document.getElementById('tl' + li);
+        const full = lines[li].t;
+        ci++;
+        p.textContent = full.slice(0, ci);
+        if (ci < full.length) { setTimeout(typeNext, 14 + Math.random() * 18); }
+        else { li++; ci = 0; setTimeout(typeNext, 220); }
+      }
+      typeNext();
+    })();
+
+    (function () {
+      const fill = document.getElementById('progressFill');
+      function onScroll() {
+        const h = document.documentElement;
+        const pct = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+        fill.style.width = Math.min(100, Math.max(0, pct)) + '%';
+      }
+      document.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      const sections = ['intro', 'importancia', 'falhas', 'tipos', 'quiz', 'jogos'].map(id => document.getElementById(id));
+      const navLinks = document.querySelectorAll('#nav a');
+      let seen = new Set();
+      try {
+        seen = new Set(JSON.parse(localStorage.getItem('ts-progress') || '[]'));
+      } catch (e) { seen = new Set(); }
+      function syncNav() {
+        navLinks.forEach(a => {
+          a.classList.toggle('done', seen.has(a.dataset.target));
+        });
+      }
+      syncNav();
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            seen.add(e.target.id);
+          }
+        });
+        localStorage.setItem('ts-progress', JSON.stringify([...seen]));
+        syncNav();
+      }, { threshold: 0.35 });
+      sections.forEach(s => s && io.observe(s));
+    })();
+
+    const QUESTIONS = [
+      // FÁCIL (5)
+      { d: 'facil', q: 'O que significa dizer que um teste "passou"?', o: ['O resultado real bateu com o resultado esperado', 'O sistema não travou durante a execução', 'O código foi revisado por outra pessoa', 'O teste foi escrito em menos de 5 minutos'], c: 0, exp: 'Um teste passa quando o comportamento observado é igual ao comportamento esperado definido previamente.' },
+      { d: 'facil', q: 'Teste de software serve principalmente para:', o: ['Deixar o código mais bonito', 'Encontrar diferenças entre comportamento esperado e real', 'Substituir a necessidade de documentação', 'Aumentar o tamanho do projeto'], c: 1, exp: 'A função central do teste é revelar discrepâncias entre o que o sistema deveria fazer e o que ele realmente faz.' },
+      { d: 'facil', q: 'Teste unitário verifica, tipicamente:', o: ['O sistema inteiro de ponta a ponta', 'A opinião do cliente sobre o produto', 'Uma função ou método isolado', 'A velocidade da internet do usuário'], c: 2, exp: 'Teste unitário foca na menor unidade testável do código, isolada de dependências externas.' },
+      { d: 'facil', q: 'Teste de regressão existe para garantir que:', o: ['O sistema ficou mais rápido', 'Uma mudança nova não quebrou algo que já funcionava', 'O design da interface mudou', 'Os usuários gostaram da atualização'], c: 1, exp: 'Regressão reexecuta testes existentes após alterações, para detectar quebras em funcionalidades já validadas.' },
+      { d: 'facil', q: 'No caso do Knight Capital, o problema principal foi:', o: ['Falta de internet nos servidores', 'Código de teste antigo deixado ativo em produção por engano', 'Um vírus de computador', 'Falta de energia elétrica'], c: 1, exp: 'Um servidor de produção manteve código de teste antigo ativo, gerando ordens financeiras reais indesejadas.' },
+
+      // MÉDIO (5)
+      { d: 'medio', q: 'Qual a principal diferença entre teste de integração e teste de sistema?', o: ['Não há diferença, são sinônimos', 'Integração testa a comunicação entre módulos; sistema testa o produto completo e integrado', 'Sistema é sempre manual; integração é sempre automatizado', 'Integração só existe em jogos, sistema só em sites'], c: 1, exp: 'Integração foca em como partes conversam entre si; sistema avalia o produto inteiro já unificado.' },
+      { d: 'medio', q: 'Teste de caixa-preta se diferencia do teste de caixa-branca porque:', o: ['Caixa-preta usa cores escuras na interface', 'Caixa-preta não considera o código-fonte interno, só entradas e saídas', 'Caixa-branca é feito só por estagiários', 'Caixa-preta é sempre mais rápido de escrever'], c: 1, exp: 'Caixa-preta observa apenas o comportamento externo; caixa-branca considera a estrutura interna do código.' },
+      { d: 'medio', q: 'No incidente da sonda Mars Climate Orbiter, a causa raiz foi:', o: ['Uma explosão no motor durante o lançamento', 'Incompatibilidade entre unidades imperiais e métricas nos cálculos de propulsão', 'Falta de combustível na sonda', 'Um erro de digitação no nome do projeto'], c: 1, exp: 'Uma equipe usava libras-força e outra esperava newtons; a diferença de unidades não foi pega nos testes de integração.' },
+      { d: 'medio', q: 'Teste de carga tem como objetivo principal:', o: ['Verificar a estética da interface', 'Avaliar o comportamento do sistema sob alto volume de uso ou dados', 'Corrigir erros de ortografia nos textos', 'Validar contratos legais do software'], c: 1, exp: 'Teste de carga expõe o sistema a volumes elevados para observar como ele se comporta sob pressão.' },
+      { d: 'medio', q: 'No caso do aeroporto de Denver, o adiamento da abertura por 16 meses é um exemplo de:', o: ['Falha total do processo de teste', 'Teste funcionando como deveria, evitando lançar um sistema com defeitos conhecidos', 'Um erro de comunicação entre engenheiros e pilotos', 'Um problema exclusivamente de hardware, sem relação com testes'], c: 1, exp: 'Os testes revelaram falhas reais no sistema de bagagens, e a decisão foi adiar em vez de implantar algo quebrado.' },
+
+      // DIFÍCIL (5)
+      { d: 'dificil', q: 'No caso do Therac-25, o tipo específico de defeito de software envolvido é conhecido como:', o: ['Estouro de buffer (buffer overflow)', 'Condição de corrida (race condition)', 'Injeção de SQL', 'Vazamento de memória (memory leak)'], c: 1, exp: 'Uma race condition permitia que comandos digitados rapidamente colocassem o sistema em um estado inseguro não previsto.' },
+      { d: 'dificil', q: 'No Ariane 5, o erro técnico exato que causou a destruição do foguete foi:', o: ['Falta de combustível suficiente para a trajetória', 'Conversão de um número de ponto flutuante para um inteiro de 16 bits, causando overflow', 'Um curto-circuito no painel de controle', 'Perda de sinal de rádio com a base'], c: 1, exp: 'O software reaproveitado do Ariane 4 não suportava os valores de velocidade maiores do Ariane 5, causando overflow na conversão.' },
+      { d: 'dificil', q: 'Por que "passar em todos os testes" não prova que um software está livre de defeitos?', o: ['Porque os testes são sempre escritos de forma incorreta', 'Porque testes só verificam os casos que foram pensados e cobertos, não todos os cenários possíveis', 'Porque testes automatizados mentem por padrão', 'Porque não existe forma de rodar testes corretamente'], c: 1, exp: 'Testes verificam apenas os cenários cobertos pelos casos de teste; cenários não previstos podem esconder defeitos.' },
+      { d: 'dificil', q: 'No caso do Boeing 737 MAX, um fator crítico relacionado a testes foi:', o: ['O software nunca foi testado em nenhum simulador', 'O sistema dependia de um único sensor sem redundância, e cenários de falha desse sensor não foram amplamente testados', 'O avião não tinha nenhum tipo de piloto automático', 'A aeronave nunca voou antes da certificação'], c: 1, exp: 'A falta de redundância no sensor de ângulo de ataque, combinada com testes insuficientes desse cenário de falha, contribuiu para os acidentes.' },
+      { d: 'dificil', q: 'Por que o exemplo do aeroporto de Denver costuma ser citado como um "sucesso de teste" apesar do alto custo financeiro?', o: ['Porque o sistema nunca foi testado de fato', 'Porque os testes evitaram lançar um sistema que falhava em produção, prevenindo um colapso operacional maior', 'Porque o aeroporto nunca abriu as portas', 'Porque o custo financeiro foi zero'], c: 1, exp: 'Mesmo caro, adiar o lançamento evitou um colapso do sistema de bagagens em operação real, o que teria custado ainda mais.' },
+    ];
+
+    (function () {
+      const startScreen = document.getElementById('startScreen');
+      const quizBody = document.getElementById('quizBody');
+      const resultScreen = document.getElementById('resultScreen');
+      const startBtn = document.getElementById('startBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const qText = document.getElementById('qText');
+      const qOptions = document.getElementById('qOptions');
+      const qFeedback = document.getElementById('qFeedback');
+      const qDiffBadge = document.getElementById('qDiffBadge');
+      const quizCount = document.getElementById('quizCount');
+      const quizProgressFill = document.getElementById('quizProgressFill');
+      const quizScoreBadge = document.getElementById('quizScoreBadge');
+      const quizBestScore = document.getElementById('quizBestScore');
+
+      function showBest() {
+        const best = localStorage.getItem('ts-quiz-best');
+        quizBestScore.textContent = best ? `🏆 seu melhor resultado: ${best}/${QUESTIONS.length}` : '';
+      }
+      showBest();
+
+      let order = [];
+      let idx = 0;
+      let score = 0;
+      let answered = false;
+      const byDiff = { facil: { ok: 0, total: 0 }, medio: { ok: 0, total: 0 }, dificil: { ok: 0, total: 0 } };
+
+      const diffLabel = { facil: 'FÁCIL', medio: 'MÉDIO', dificil: 'DIFÍCIL' };
+      const diffClass = { facil: 'pass', medio: 'warn', dificil: 'fail' };
+
+      function resetState() {
+        order = QUESTIONS.map((_, i) => i);
+        idx = 0; score = 0; answered = false;
+        byDiff.facil = { ok: 0, total: 0 }; byDiff.medio = { ok: 0, total: 0 }; byDiff.dificil = { ok: 0, total: 0 };
+        QUESTIONS.forEach(q => byDiff[q.d].total++);
+      }
+
+      function start() {
+        resetState();
+        startScreen.style.display = 'none';
+        resultScreen.classList.remove('show');
+        quizBody.style.display = 'block';
+        renderQuestion();
+      }
+
+      function renderQuestion() {
+        answered = false;
+        const q = QUESTIONS[order[idx]];
+        qDiffBadge.textContent = diffLabel[q.d];
+        qDiffBadge.className = 'badge ' + diffClass[q.d];
+        qText.textContent = q.q;
+        qFeedback.className = 'q-feedback';
+        qFeedback.textContent = '';
+        nextBtn.disabled = true;
+        nextBtn.textContent = (idx === QUESTIONS.length - 1) ? 'ver relatório final →' : 'próximo teste →';
+
+        qOptions.innerHTML = '';
+        q.o.forEach((opt, i) => {
+          const b = document.createElement('button');
+          b.className = 'q-option';
+          b.textContent = opt;
+          b.addEventListener('click', () => selectOption(i, q, b));
+          qOptions.appendChild(b);
+        });
+
+        quizCount.textContent = `Executando teste ${idx + 1}/${QUESTIONS.length}`;
+        quizProgressFill.style.width = (idx / QUESTIONS.length * 100) + '%';
+        quizScoreBadge.textContent = `${score} pass / ${idx - score} fail`;
+      }
+
+      function selectOption(i, q, btnEl) {
+        if (answered) return;
+        answered = true;
+        const correct = i === q.c;
+        const buttons = qOptions.querySelectorAll('.q-option');
+        buttons.forEach((b, bi) => {
+          b.disabled = true;
+          if (bi === q.c) b.classList.add('correct');
+          if (bi === i && !correct) b.classList.add('incorrect');
+        });
+        if (correct) {
+          score++;
+          byDiff[q.d].ok++;
+          qFeedback.classList.add('show', 'pass');
+          qFeedback.innerHTML = `<b style="color:var(--pass)">✓ PASS</b> — ${q.exp}`;
+        } else {
+          qFeedback.classList.add('show', 'fail');
+          qFeedback.innerHTML = `<b style="color:var(--fail)">✗ FAIL</b> — ${q.exp}`;
+        }
+        quizScoreBadge.textContent = `${score} pass / ${(idx + 1) - score} fail`;
+        nextBtn.disabled = false;
+      }
+
+      function next() {
+        if (idx < QUESTIONS.length - 1) {
+          idx++;
+          renderQuestion();
+        } else {
+          finish();
+        }
+      }
+
+      function finish() {
+        quizBody.style.display = 'none';
+        resultScreen.classList.add('show');
+        quizProgressFill.style.width = '100%';
+        quizCount.textContent = 'Suíte concluída';
+
+        const total = QUESTIONS.length;
+        const pct = Math.round(score / total * 100);
+        document.getElementById('resultScore').textContent = `${score}/${total}`;
+        document.getElementById('rFacil').textContent = `${byDiff.facil.ok}/${byDiff.facil.total}`;
+        document.getElementById('rMedio').textContent = `${byDiff.medio.ok}/${byDiff.medio.total}`;
+        document.getElementById('rDificil').textContent = `${byDiff.dificil.ok}/${byDiff.dificil.total}`;
+
+        const statusEl = document.getElementById('resultStatus');
+        const msgEl = document.getElementById('resultMsg');
+        if (pct >= 90) {
+          statusEl.textContent = 'BUILD PASSED'; statusEl.style.color = 'var(--pass)';
+          msgEl.textContent = `${pct}% de acerto. Excelente — você domina os fundamentos de teste de software.`;
+        } else if (pct >= 70) {
+          statusEl.textContent = 'BUILD PASSED COM AVISOS'; statusEl.style.color = 'var(--accent-2)';
+          msgEl.textContent = `${pct}% de acerto. Muito bom! Vale revisar os pontos que falharam antes do próximo deploy.`;
+        } else if (pct >= 50) {
+          statusEl.textContent = 'BUILD INSTÁVEL'; statusEl.style.color = 'var(--warn)';
+          msgEl.textContent = `${pct}% de acerto. Você entendeu o básico, mas há lacunas — releia as seções acima antes de rodar a suíte de novo.`;
+        } else {
+          statusEl.textContent = 'BUILD FALHOU'; statusEl.style.color = 'var(--fail)';
+          msgEl.textContent = `${pct}% de acerto. Hora de revisar o conteúdo do topo da página com calma e tentar novamente.`;
+        }
+        quizScoreBadge.textContent = `${score} pass / ${total - score} fail`;
+
+        const prevBest = parseInt(localStorage.getItem('ts-quiz-best') || '0', 10);
+        if (score > prevBest) localStorage.setItem('ts-quiz-best', String(score));
+        showBest();
+      }
+
+      startBtn.addEventListener('click', start);
+      nextBtn.addEventListener('click', next);
+      restartBtn.addEventListener('click', () => {
+        resultScreen.classList.remove('show');
+        startScreen.style.display = 'block';
+        quizProgressFill.style.width = '0%';
+        quizCount.textContent = 'Pronto para iniciar';
+        quizScoreBadge.textContent = '0 pass / 0 fail';
+      });
+    })();
+
+    /* ===== TABS DOS JOGOS ===== */
+    (function () {
+      const tabWs = document.getElementById('tabWs');
+      const tabHm = document.getElementById('tabHm');
+      const wsPanel = document.getElementById('wsPanel');
+      const hmPanel = document.getElementById('hmPanel');
+      tabWs.addEventListener('click', () => {
+        tabWs.classList.add('active'); tabHm.classList.remove('active');
+        wsPanel.style.display = 'block'; hmPanel.style.display = 'none';
+      });
+      tabHm.addEventListener('click', () => {
+        tabHm.classList.add('active'); tabWs.classList.remove('active');
+        hmPanel.style.display = 'block'; wsPanel.style.display = 'none';
+      });
+    })();
+
+    /* ===== CAÇA-PALAVRAS ===== */
+    (function () {
+      const SIZE = 13;
+      const WORDS = ['TESTE', 'BUG', 'MOCK', 'STUB', 'REGRESSAO', 'UNITARIO', 'DEFEITO', 'SPRINT', 'DEPLOY', 'ARIANE'];
+      const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+      const grid = document.getElementById('wsGrid');
+      const wordsList = document.getElementById('wsWords');
+      const statusEl = document.getElementById('wsStatus');
+      const restartBtn = document.getElementById('wsRestart');
+      const winEl = document.getElementById('wsWin');
+
+      let cells = [];       // DOM cells [row][col]
+      let letters = [];     // char grid
+      let placements = [];  // {word, cellsCoords:[[r,c],...]}
+      let foundWords = new Set();
+      let dragging = false;
+      let startRC = null;
+      let currentSelCells = [];
+
+      function emptyGrid() {
+        letters = Array.from({ length: SIZE }, () => Array(SIZE).fill(''));
+      }
+
+      function tryPlace(word) {
+        for (let attempt = 0; attempt < 300; attempt++) {
+          const dir = DIRS[Math.floor(Math.random() * DIRS.length)];
+          const row0 = Math.floor(Math.random() * SIZE);
+          const col0 = Math.floor(Math.random() * SIZE);
+          const endRow = row0 + dir[1] * (word.length - 1);
+          const endCol = col0 + dir[0] * (word.length - 1);
+          if (endRow < 0 || endRow >= SIZE || endCol < 0 || endCol >= SIZE) continue;
+          let ok = true;
+          const coords = [];
+          for (let i = 0; i < word.length; i++) {
+            const r = row0 + dir[1] * i;
+            const c = col0 + dir[0] * i;
+            const existing = letters[r][c];
+            if (existing !== '' && existing !== word[i]) { ok = false; break; }
+            coords.push([r, c]);
+          }
+          if (!ok) continue;
+          coords.forEach(([r, c], i) => letters[r][c] = word[i]);
+          return coords;
+        }
+        return null;
+      }
+
+      function buildPuzzle() {
+        emptyGrid();
+        placements = [];
+        foundWords = new Set();
+        const sorted = [...WORDS].sort((a, b) => b.length - a.length);
+        sorted.forEach(w => {
+          const coords = tryPlace(w);
+          if (coords) placements.push({ word: w, coords });
+        });
+        const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+          if (letters[r][c] === '') letters[r][c] = ALPHA[Math.floor(Math.random() * ALPHA.length)];
+        }
+      }
+
+      function renderGrid() {
+        grid.style.gridTemplateColumns = `repeat(${SIZE}, 26px)`;
+        grid.innerHTML = '';
+        cells = [];
+        for (let r = 0; r < SIZE; r++) {
+          const rowArr = [];
+          for (let c = 0; c < SIZE; c++) {
+            const div = document.createElement('div');
+            div.className = 'ws-cell';
+            div.textContent = letters[r][c];
+            div.dataset.r = r; div.dataset.c = c;
+            grid.appendChild(div);
+            rowArr.push(div);
+          }
+          cells.push(rowArr);
+        }
+      }
+
+      function renderWordList() {
+        wordsList.innerHTML = '';
+        placements.forEach(p => {
+          const li = document.createElement('li');
+          li.textContent = p.word;
+          li.dataset.word = p.word;
+          wordsList.appendChild(li);
+        });
+        updateStatus();
+      }
+
+      function updateStatus() {
+        statusEl.textContent = `${foundWords.size}/${placements.length} encontrados`;
+      }
+
+      function cellFromPoint(x, y) {
+        const el = document.elementFromPoint(x, y);
+        if (!el || !el.classList || !el.classList.contains('ws-cell')) return null;
+        return { r: parseInt(el.dataset.r), c: parseInt(el.dataset.c) };
+      }
+
+      function clearSelectionVisual() {
+        currentSelCells.forEach(({ r, c }) => {
+          if (!cells[r][c].classList.contains('found')) cells[r][c].classList.remove('sel');
+        });
+        currentSelCells = [];
+      }
+
+      function lineBetween(a, b) {
+        const dr = b.r - a.r, dc = b.c - a.c;
+        const steps = Math.max(Math.abs(dr), Math.abs(dc));
+        if (steps === 0) return [a];
+        const stepR = Math.sign(dr), stepC = Math.sign(dc);
+        // only allow straight lines: horizontal, vertical or perfect diagonal
+        if (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) return null;
+        const out = [];
+        for (let i = 0; i <= steps; i++) out.push({ r: a.r + stepR * i, c: a.c + stepC * i });
+        return out;
+      }
+
+      function checkMatch(coordsList) {
+        const str = coordsList.map(({ r, c }) => letters[r][c]).join('');
+        const rev = str.split('').reverse().join('');
+        return placements.find(p => !foundWords.has(p.word) && (p.word === str || p.word === rev) && p.coords.length === coordsList.length);
+      }
+
+      function onPointerDown(e) {
+        const rc = cellFromPoint(e.clientX, e.clientY);
+        if (!rc) return;
+        dragging = true;
+        startRC = rc;
+        clearSelectionVisual();
+        cells[rc.r][rc.c].classList.add('sel');
+        currentSelCells = [rc];
+        grid.setPointerCapture && e.pointerId != null && grid.setPointerCapture(e.pointerId);
+      }
+      function onPointerMove(e) {
+        if (!dragging) return;
+        const rc = cellFromPoint(e.clientX, e.clientY);
+        if (!rc) return;
+        const line = lineBetween(startRC, rc);
+        if (!line) return;
+        clearSelectionVisual();
+        line.forEach(({ r, c }) => cells[r][c].classList.add('sel'));
+        currentSelCells = line;
+      }
+      function onPointerUp() {
+        if (!dragging) return;
+        dragging = false;
+        if (currentSelCells.length > 1) {
+          const match = checkMatch(currentSelCells);
+          if (match) {
+            currentSelCells.forEach(({ r, c }) => {
+              cells[r][c].classList.remove('sel');
+              cells[r][c].classList.add('found');
+            });
+            foundWords.add(match.word);
+            const li = wordsList.querySelector(`li[data-word="${match.word}"]`);
+            if (li) li.classList.add('done');
+            updateStatus();
+            if (foundWords.size === placements.length) {
+              winEl.classList.add('show');
+            }
+            currentSelCells = [];
+            return;
+          }
+        }
+        clearSelectionVisual();
+      }
+
+      function init() {
+        winEl.classList.remove('show');
+        buildPuzzle();
+        renderGrid();
+        renderWordList();
+      }
+
+      grid.addEventListener('pointerdown', onPointerDown);
+      grid.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      restartBtn.addEventListener('click', init);
+
+      init();
+    })();
+
+    /* ===== JOGO DA FORCA ===== */
+    (function () {
+      const WORDS = [
+        { w: 'TESTE', hint: 'Ato de verificar se um sistema se comporta como esperado' },
+        { w: 'REGRESSAO', hint: 'Tipo de teste que garante que algo que já funcionava não quebrou' },
+        { w: 'UNITARIO', hint: 'Teste que verifica uma função ou método isolado' },
+        { w: 'COBERTURA', hint: 'Métrica que mostra quanto do código foi exercitado pelos testes' },
+        { w: 'MOCK', hint: 'Objeto falso usado para simular uma dependência real em um teste' },
+        { w: 'DEFEITO', hint: 'Sinônimo técnico de "bug" no código' },
+        { w: 'ARIANE', hint: 'Foguete europeu destruído por um erro de conversão numérica' },
+        { w: 'PRODUCAO', hint: 'Ambiente real onde o sistema é usado pelos usuários finais' },
+        { w: 'SPRINT', hint: 'Ciclo curto de trabalho em metodologias ágeis' },
+        { w: 'VALIDACAO', hint: 'Processo de confirmar que o sistema atende às necessidades do usuário' },
+        { w: 'AUTOMATIZADO', hint: 'Tipo de teste executado por scripts, sem intervenção manual' },
+        { w: 'EXPLORATORIO', hint: 'Teste sem roteiro fixo, guiado pela intuição de quem testa' }
+      ];
+      const MAX_ERR = 6;
+      const PARTS = ['hmHead', 'hmBody', 'hmArmL', 'hmArmR', 'hmLegL', 'hmLegR'];
+
+      const wordEl = document.getElementById('hmWord');
+      const hintEl = document.getElementById('hmHint');
+      const triesEl = document.getElementById('hmTries');
+      const statusEl = document.getElementById('hmStatus');
+      const keyboard = document.getElementById('hmKeyboard');
+      const restartBtn = document.getElementById('hmRestart');
+
+      let current = null;
+      let guessed = new Set();
+      let wrong = 0;
+      let over = false;
+
+      function pickWord() {
+        return WORDS[Math.floor(Math.random() * WORDS.length)];
+      }
+
+      function renderWord() {
+        wordEl.innerHTML = '';
+        current.w.split('').forEach(ch => {
+          const span = document.createElement('span');
+          span.className = 'hm-letter';
+          span.textContent = guessed.has(ch) || over ? ch : '';
+          wordEl.appendChild(span);
+        });
+      }
+
+      function renderFigure() {
+        PARTS.forEach((id, i) => {
+          document.getElementById(id).classList.toggle('show', i < wrong);
+        });
+        triesEl.textContent = `${wrong}/${MAX_ERR} erros`;
+      }
+
+      function buildKeyboard() {
+        keyboard.innerHTML = '';
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(letter => {
+          const btn = document.createElement('button');
+          btn.className = 'hm-key';
+          btn.textContent = letter;
+          btn.addEventListener('click', () => guess(letter, btn));
+          keyboard.appendChild(btn);
+        });
+      }
+
+      function guess(letter, btnEl) {
+        if (over || guessed.has(letter)) return;
+        guessed.add(letter);
+        if (current.w.includes(letter)) {
+          btnEl.classList.add('correct');
+          btnEl.disabled = true;
+        } else {
+          btnEl.classList.add('wrong');
+          btnEl.disabled = true;
+          wrong++;
+          renderFigure();
+        }
+        renderWord();
+        checkEnd();
+      }
+
+      function checkEnd() {
+        const solved = current.w.split('').every(ch => guessed.has(ch));
+        if (solved) {
+          over = true;
+          statusEl.textContent = '✓ BUILD PASSED — você acertou a palavra!';
+          statusEl.className = 'hm-status pass';
+          disableKeyboard();
+        } else if (wrong >= MAX_ERR) {
+          over = true;
+          statusEl.textContent = `✗ BUILD FALHOU — a palavra era ${current.w}`;
+          statusEl.className = 'hm-status fail';
+          renderWord();
+          disableKeyboard();
+        }
+      }
+
+      function disableKeyboard() {
+        keyboard.querySelectorAll('.hm-key').forEach(b => b.disabled = true);
+      }
+
+      function init() {
+        current = pickWord();
+        guessed = new Set();
+        wrong = 0;
+        over = false;
+        statusEl.textContent = '';
+        statusEl.className = 'hm-status';
+        hintEl.textContent = current.hint;
+        buildKeyboard();
+        renderWord();
+        renderFigure();
+      }
+
+      restartBtn.addEventListener('click', init);
+      init();
+    })();
+  </script>
+</body>
+
+</html>
